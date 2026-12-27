@@ -98,11 +98,11 @@ class SessionTests(IsolatedAsyncioTestCase):
         r.emit("08")
         await asyncio.sleep(0.04)
         assert not s.active and r.sent[-1] == "0d00"
-        b.tray_click()
+        b.dispatch("youtube")
         b.request("stop")
         await asyncio.sleep(0.20)
         assert b.mode == "idle" and r.sent.count("0c00") == 1
-        b.tray_click()
+        b.dispatch("youtube")
         await asyncio.sleep(0.08)
         b.request("stop")
         await asyncio.sleep(0.04)

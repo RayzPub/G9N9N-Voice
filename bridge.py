@@ -45,7 +45,7 @@ icon = None
 boost = threading.Event()
 
 
-def tray_click():
+def toggle_dictation():
     if mode == "idle":
         request("start")
     elif mode in ("opening", "continuous", "held"):
@@ -79,7 +79,7 @@ def dispatch(name):
     global gain_db
     logging.info("遥控器 %s", name)
     if name == "youtube":
-        tray_click()
+        toggle_dictation()
     elif name == "netflix":
         if boost.is_set():
             boost.clear()
@@ -217,7 +217,7 @@ class Speaker:
                 self.drops,
             )
             if icon:
-                icon.title = "G9N9N · 收音中 · 最近 3 秒峰值 %d%% · 点击停止" % round(
+                icon.title = "G9N9N · 收音中 · 最近 3 秒峰值 %d%%" % round(
                     self.window_peak / 327.68
                 )
             self.window_at = clock()
@@ -393,7 +393,7 @@ async def session():
                                 if test
                                 else "微信输入法"
                                 if following
-                                else "托盘"
+                                else "遥控器"
                             )
                     if phase in ("held", "continuous"):
                         if now - last > 2:
@@ -450,9 +450,7 @@ async def session():
                         s.active = True
                         mode_status(
                             phase,
-                            "持续收音 · 点击停止"
-                            if phase == "continuous"
-                            else "按住收音",
+                            "持续收音" if phase == "continuous" else "按住收音",
                             "#dc3636",
                         )
                     elif b[0] == 10 and len(b) >= 7 and b[6] <= 88:
@@ -585,8 +583,6 @@ if __name__ == "__main__":
         icon = tray.Icon(
             "G9N9N",
             menu=tray.Menu(
-                tray.MenuItem("切换", tray_click, default=True, visible=False),
-                tray.MenuItem("持续听写 / 停止", tray_click),
                 tray.MenuItem("退出", quit_app),
             ),
         )
