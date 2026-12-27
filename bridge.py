@@ -29,6 +29,12 @@ clock = time.monotonic
 stop = threading.Event()
 commands = SimpleQueue()
 mode = "offline"
+HELD_TIMEOUT = 55
+CONTINUOUS_TIMEOUT = 300
+CONTINUOUS_SILENCE = 30
+UNSTARTED_SILENCE = 8
+SILENCE_RMS = 180
+SPEECH_FRAMES = 4
 
 
 def request(action):
@@ -167,8 +173,9 @@ class Speaker:
         self.dc = 0.0
         self.volume = 1.0
         self.pos = 0
+        self.voice_frames = 0
         self.window_peak = self.window_rms = self.stream_peak = 0
-        self.window_at = clock()
+        self.window_at = self.speech_at = clock()
         with self.guard:
             self.buf.clear()
             self.play = False
@@ -199,6 +206,12 @@ class Speaker:
             samples[i] = max(-32768, min(32767, round((x - self.dc) * gain)))
             self.pos += 1
         self.frames += 1
+        if audioop.rms(samples, 2) >= SILENCE_RMS:
+            self.voice_frames += 1
+            if self.voice_frames >= SPEECH_FRAMES:
+                self.speech_at = clock()
+        else:
+            self.voice_frames = 0
         target = (4 if boost.is_set() else 1) * 10 ** (gain_db / 20)
         if target != 1 or abs(self.volume - 1) > 0.001:
             # Instant peak protection, slow recovery.
@@ -310,6 +323,7 @@ async def session():
                 if keys.owned:
                     await asyncio.sleep(0.14)
                     keys.finish()
+                keys.ignore_until = max(keys.ignore_until, clock() + 0.55)
                 mode_status("closing", "正在停止 · 请稍候")
                 s.active = False
                 deadline = clock() + 1.6
@@ -331,6 +345,7 @@ async def session():
                         action, when = commands.get_nowait()
                     except Empty:
                         action = None
+                    capture = False
                     if not test:
                         capture = wx.ready.is_set() and wx.active.is_set()
                         if capture:
@@ -401,9 +416,28 @@ async def session():
                     if phase in ("held", "continuous"):
                         if now - last > 2:
                             raise TimeoutError("audio stalled")
-                        if phase == "held" and now - pressed_at > 55:
+                        if phase == "held" and now - pressed_at > HELD_TIMEOUT:
                             await close("按住超时")
                             continue
+                        if phase == "continuous" and not test:
+                            speech_at = getattr(s, "speech_at", None)
+                            if not isinstance(speech_at, (int, float)):
+                                speech_at = pressed_at
+                            silent_for = now - max(pressed_at, speech_at)
+                            if now - pressed_at > CONTINUOUS_TIMEOUT:
+                                await close("持续收音超时")
+                                continue
+                            if (
+                                not capture
+                                and not keys.seen
+                                and not following
+                                and silent_for > UNSTARTED_SILENCE
+                            ):
+                                await close("未触发听写且静默")
+                                continue
+                            if silent_for > CONTINUOUS_SILENCE:
+                                await close("持续静音自动停止")
+                                continue
                         if now - keep > 7:
                             await send(14, sid)
                             keep = now
