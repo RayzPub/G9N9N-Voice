@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.py[cod]
+*.log
+*.err
+*.zip
+*.ini
+*.local
+.env
+.env.*
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+PowerToys*.json
