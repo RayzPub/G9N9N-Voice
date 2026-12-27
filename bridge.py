@@ -52,7 +52,7 @@ def toggle_dictation():
         request("stop")
 
 
-settings = Path(os.environ["LOCALAPPDATA"]) / "G9N9N-Mic.ini"
+settings = Path(os.environ["LOCALAPPDATA"]) / "G9N9N-Voice.ini"
 gain_db = 0
 
 
@@ -60,7 +60,8 @@ def restore_audio():
     boost.set()
     try:
         global gain_db
-        level, enhance = settings.read_text().strip().split(",")
+        source = settings if settings.exists() else settings.with_name("G9N9N-Mic.ini")
+        level, enhance = source.read_text().strip().split(",")
         gain_db = max(-18, min(18, int(level)))
         if enhance == "0":
             boost.clear()
@@ -87,12 +88,14 @@ def dispatch(name):
             boost.set()
         save_audio()
         if icon:
-            icon.title = "G9N9N · 语音增强" + ("已开" if boost.is_set() else "已关")
+            icon.title = "G9N9N-Voice · 语音增强" + (
+                "已开" if boost.is_set() else "已关"
+            )
     elif name in ("volup", "voldown"):
         gain_db = max(-18, min(18, gain_db + (3 if name == "volup" else -3)))
         save_audio()
         if icon:
-            icon.title = f"G9N9N · 麦克风 {gain_db:+d} dB"
+            icon.title = f"G9N9N-Voice · 麦克风 {gain_db:+d} dB"
     elif name == "back":
         if mode in ("held", "continuous", "opening"):
             request("cancel")
@@ -107,7 +110,7 @@ def dispatch(name):
 
 quick = "--switch-test" in sys.argv
 test = "--test" in sys.argv or quick
-log = Path(os.environ["LOCALAPPDATA"]) / "G9N9N-Mic.log"
+log = Path(os.environ["LOCALAPPDATA"]) / "G9N9N-Voice.log"
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s %(message)s",
@@ -126,7 +129,7 @@ def status(label, color="#87929f"):
         d.arc((18, 14, 46, 44), 0, 180, fill="white", width=4)
         d.line((32, 44, 32, 52), fill="white", width=4)
         d.line((23, 52, 41, 52), fill="white", width=4)
-        icon.title = "G9N9N · " + label
+        icon.title = "G9N9N-Voice · " + label
         icon.icon = im
 
 
@@ -217,7 +220,7 @@ class Speaker:
                 self.drops,
             )
             if icon:
-                icon.title = "G9N9N · 收音中 · 最近 3 秒峰值 %d%%" % round(
+                icon.title = "G9N9N-Voice · 收音中 · 最近 3 秒峰值 %d%%" % round(
                     self.window_peak / 327.68
                 )
             self.window_at = clock()
@@ -567,7 +570,7 @@ if __name__ == "__main__":
     mutex = ctypes.windll.kernel32.CreateMutexW(None, False, "Local\\G9N9NAudioBridge")
     if ctypes.windll.kernel32.GetLastError() == 183:
         ctypes.windll.user32.MessageBoxW(
-            0, "程序已运行，请查看任务栏托盘。", "G9N9N", 0
+            0, "程序已运行，请查看任务栏托盘。", "G9N9N-Voice", 0
         )
         sys.exit()
     base = Path(sys.executable if getattr(sys, "frozen", False) else __file__).parent
@@ -581,7 +584,7 @@ if __name__ == "__main__":
             executor.submit(run).result()
     else:
         icon = tray.Icon(
-            "G9N9N",
+            "G9N9N-Voice",
             menu=tray.Menu(
                 tray.MenuItem("退出", quit_app),
             ),
