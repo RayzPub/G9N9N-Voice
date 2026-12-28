@@ -21,6 +21,7 @@ from bleak.backends.device import BLEDevice
 from PIL import Image, ImageDraw
 
 import remote
+import vbcable
 import wetype as wx
 
 dev = None
@@ -140,17 +141,14 @@ def status(label, color="#87929f"):
 
 
 def cable(name):
-    return next(
-        d
-        for d in sd.query_devices()
-        if d["name"].startswith(name + " (VB-Audio")
-        and sd.query_hostapis(d["hostapi"])["name"] == "Windows WASAPI"
-    )
+    direction = "capture" if name == "CABLE Output" else "render"
+    return vbcable.wasapi_device(sd, direction)
 
 
 class Speaker:
     def __init__(self):
         d = cable("CABLE Input")
+        logging.info("VB-CABLE 播放设备 %s", d["name"])
         self.rate = int(d["default_samplerate"])
         self.buf = bytearray()
         self.play = False
@@ -573,9 +571,9 @@ async def worker():
         try:
             await session()
         except Exception as exc:
-            if isinstance(exc, (StopIteration, sd.PortAudioError)) or isinstance(
-                exc.__cause__, StopIteration
-            ):
+            if isinstance(
+                exc, (LookupError, StopIteration, sd.PortAudioError)
+            ) or isinstance(exc.__cause__, (LookupError, StopIteration)):
                 try:
                     sd._terminate()
                     sd._initialize()

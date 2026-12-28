@@ -7,19 +7,16 @@ import threading
 import time
 from pathlib import Path
 
+import vbcable
+
 active = threading.Event()
 ready = threading.Event()
 
 
 def cable_manager():
-    from pycaw.pycaw import AudioUtilities
-
-    return next(
-        d
-        for d in AudioUtilities.GetAllDevices()
-        if (d.FriendlyName or "").startswith("CABLE Output (VB-Audio Virtual")
-        and d.state.value == 1
-    ).AudioSessionManager
+    dev = vbcable.capture_endpoint()
+    logging.info("WeType 监听设备 %s", dev.FriendlyName)
+    return dev.AudioSessionManager
 
 
 def capturing(manager):

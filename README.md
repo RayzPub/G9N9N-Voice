@@ -18,7 +18,7 @@
    打开 Windows **设置 → 蓝牙和设备 → 添加设备 → 蓝牙**，同时长按遥控器 **返回 + 主页** 至指示灯闪烁，选择 **Chromecast Remote**（[Google 配对说明](https://support.google.com/chromecast/answer/10109990?hl=en)）。
 
 2. **配置虚拟声卡与快捷键**  
-   安装 VB-CABLE 并重启，在微信输入法语音设置（或 Windows 声音输入）中选择 **CABLE Output (VB-Audio Virtual Cable)** 作为录音设备（**系统播放输出仍保持耳机或扬声器**）。在微信输入法中绑定左侧快捷键：
+   安装 VB-CABLE 并重启，在微信输入法语音设置（或 Windows 声音输入）中选择 **CABLE Output (VB-Audio Virtual Cable)** 作为录音设备（若系统出现 `2- VB-Audio Virtual Cable` 等编号前缀，或播放端显示为 `扬声器 (VB-Audio Virtual Cable)`，均属 Windows 重枚举正常现象，程序会按底层驱动硬件 ID `VBAudioVACWDM` 自动识别，只需在微信输入法里选中当前可用的 `CABLE Output` 即可；**系统播放输出仍保持耳机或扬声器**）。在微信输入法中绑定左侧快捷键：
    - **按住说话**：<kbd>左 Ctrl</kbd> + <kbd>左 Win</kbd> → 对应遥控器 **彩色语音键**
    - **持续听写**：<kbd>左 Ctrl</kbd> + <kbd>左 Win</kbd> + <kbd>左 Shift</kbd> → 对应遥控器 **YouTube** 键
 
@@ -68,7 +68,9 @@
 ## 常见问题
 
 - **图标变红但没有文字**：先在 Windows 声音输入查看 `CABLE Output` 是否有电平波动；无波动检查音量混合器是否静音了本程序，有波动检查焦点、输入法快捷键及微信输入法安装目录（默认 `%ProgramFiles%\Tencent\WeType`）。
-- **按语音键弹出开始菜单 / 模式错乱**：先用键盘验证两组快捷键；检查 PowerToys 等工具是否互换了 Win/Alt，并确认仅持续听写包含 Shift。
+- **按语音键弹出 Windows 搜索 / 开始菜单 / 模式错乱**：
+  - 若托盘一直为灰色（未连接），遥控器按语音键会退回发送标准 HID 搜索键，导致弹出 Windows 搜索；先检查托盘提示与 `%LOCALAPPDATA%\G9N9N-Voice.log`，确认 VB-CABLE 已启用且遥控器已按方向键唤醒。
+  - 若托盘已变青绿/变红仍弹出开始菜单，先用键盘验证两组快捷键；检查 PowerToys 等工具是否互换了 Win/Alt，并确认仅持续听写包含 Shift。
 - **一直灰色 / 配对了多只遥控器**：先按方向键唤醒。多设备时可在程序旁新建 `remote.local`，仅写一行蓝牙地址（如 `AA:BB:CC:DD:EE:FF`）后重启。
 - **开机自启**：按 <kbd>Win</kbd> + <kbd>R</kbd> 输入 `shell:startup`，将 `G9N9N-Voice.exe` 的快捷方式放入其中即可。
 - **隐私与本地文件**：本机实时解码转发，**不保存录音**；偏好保存于 `%LOCALAPPDATA%\G9N9N-Voice.ini`，日志位于 `%LOCALAPPDATA%\G9N9N-Voice.log`（分享前请检查）。
@@ -84,5 +86,5 @@ uvx ruff format --check .
 
 `build.ps1` 会先运行单元测试，再通过 [G9N9N-Voice.spec](G9N9N-Voice.spec) 打包至 `dist\G9N9N-Voice\`。默认不包含 `remote.local`；仅供个人自用可附加 `-IncludeDeviceConfig`，**请勿公开分发含设备地址的构建**。
 
-- 核心模块：[bridge.py](bridge.py)（ATVV 蓝牙 / 16 kHz 解码 / VB-CABLE / 托盘）· [remote.py](remote.py)（HID 按键）· [wetype.py](wetype.py)（微信输入法联动）· [tests](tests)
+- 核心模块：[bridge.py](bridge.py)（ATVV 蓝牙 / 16 kHz 解码 / VB-CABLE / 托盘）· [vbcable.py](vbcable.py)（VB-CABLE 驱动硬件识别）· [remote.py](remote.py)（HID 按键）· [wetype.py](wetype.py)（微信输入法联动）· [tests](tests)
 - 致谢：[ATVVoice](https://github.com/b0o/ATVVoice) · [vibe-mote](https://github.com/Tilkmilk/vibe-mote)
