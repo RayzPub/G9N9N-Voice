@@ -7,5 +7,5 @@ Netflix 切换语音增强。音量加减每次调整麦克风 3 dB，范围 -18
 青绿色表示已就绪，红色表示正在收音，灰色表示连接或切换中。
 微信输入法请选 CABLE Output，按住快捷键为左 Ctrl + 左 Win，持续听写为左 Ctrl + 左 Win + 左 Shift。
 微信输入法主动使用 CABLE Output 时也会打开遥控器。退出托盘程序可暂停联动。
-如需登录时自动运行，按 Win + R，输入 shell:startup，将 G9N9N-Voice.exe 的快捷方式放入打开的文件夹。
+推荐运行 powershell -ExecutionPolicy Bypass -File .\install.ps1 安装到本机（自动创建开始菜单、开机自启与卸载项，再次运行即为覆盖升级）；卸载可运行安装目录下的 uninstall.ps1 或在 Windows“已安装的应用”中卸载。
 诊断日志位于 %LOCALAPPDATA%\G9N9N-Voice.log，不保存录音。

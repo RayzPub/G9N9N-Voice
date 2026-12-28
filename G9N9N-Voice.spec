@@ -31,6 +31,7 @@ exe = EXE(
     [],
     exclude_binaries=True,
     name='G9N9N-Voice',
+    icon='assets/G9N9N-Voice.ico',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,

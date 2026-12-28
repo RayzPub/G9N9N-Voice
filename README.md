@@ -22,8 +22,13 @@
    - **按住说话**：<kbd>左 Ctrl</kbd> + <kbd>左 Win</kbd> → 对应遥控器 **彩色语音键**
    - **持续听写**：<kbd>左 Ctrl</kbd> + <kbd>左 Win</kbd> + <kbd>左 Shift</kbd> → 对应遥控器 **YouTube** 键
 
-3. **启动程序**  
-   - **打包版**：解压完整目录（保留同级 `_internal`），运行 `G9N9N-Voice.exe`。
+3. **安装或直接运行**  
+   - **一键安装（推荐）**：解压完整目录（保留同级 `_internal`），在目录内运行：
+     ```powershell
+     powershell -ExecutionPolicy Bypass -File .\install.ps1
+     ```
+     自动安装到 `%LOCALAPPDATA%\Programs\G9N9N-Voice`，创建开始菜单快捷方式、开机自启（可加 `-NoAutoStart` 关闭）及系统“已安装的应用”卸载入口（可通过系统设置或目录内 `uninstall.ps1` 卸载），并立即启动；再次运行即为覆盖升级（保留已有的 `remote.local`）。
+   - **免安装绿色运行**：解压完整目录后直接运行 `G9N9N-Voice.exe`。
    - **源码运行**（需 Python 3.11 + [uv](https://docs.astral.sh/uv/getting-started/installation/)）：
      ```powershell
      uv venv --python 3.11
@@ -72,19 +77,25 @@
   - 若托盘一直为灰色（未连接），遥控器按语音键会退回发送标准 HID 搜索键，导致弹出 Windows 搜索；先检查托盘提示与 `%LOCALAPPDATA%\G9N9N-Voice.log`，确认 VB-CABLE 已启用且遥控器已按方向键唤醒。
   - 若托盘已变青绿/变红仍弹出开始菜单，先用键盘验证两组快捷键；检查 PowerToys 等工具是否互换了 Win/Alt，并确认仅持续听写包含 Shift。
 - **一直灰色 / 配对了多只遥控器**：先按方向键唤醒。多设备时可在程序旁新建 `remote.local`，仅写一行蓝牙地址（如 `AA:BB:CC:DD:EE:FF`）后重启。
-- **开机自启**：按 <kbd>Win</kbd> + <kbd>R</kbd> 输入 `shell:startup`，将 `G9N9N-Voice.exe` 的快捷方式放入其中即可。
+- **开机自启与卸载**：通过 `install.ps1` 安装会自动配置开机自启并在 Windows **设置 → 应用 → 已安装的应用** 中注册卸载入口；绿色免安装使用时可按 <kbd>Win</kbd> + <kbd>R</kbd> 输入 `shell:startup`，将 `G9N9N-Voice.exe` 的快捷方式放入其中。
 - **隐私与本地文件**：本机实时解码转发，**不保存录音**；偏好保存于 `%LOCALAPPDATA%\G9N9N-Voice.ini`，日志位于 `%LOCALAPPDATA%\G9N9N-Voice.log`（分享前请检查）。
 
-## 开发与打包
+## 开发、打包与安装
 
 ```powershell
 .\.venv\Scripts\python.exe -m unittest discover -v
 uvx ruff check .
 uvx ruff format --check .
-.\build.ps1
+
+# 仅打包至 dist\G9N9N-Voice\
+powershell -ExecutionPolicy Bypass -File .\build.ps1
+
+# 打包并一键安装 / 覆盖升级到 %LOCALAPPDATA%\Programs\G9N9N-Voice（本机自用推荐）
+powershell -ExecutionPolicy Bypass -File .\build.ps1 -IncludeDeviceConfig -Install
 ```
 
-`build.ps1` 会先运行单元测试，再通过 [G9N9N-Voice.spec](G9N9N-Voice.spec) 打包至 `dist\G9N9N-Voice\`。默认不包含 `remote.local`；仅供个人自用可附加 `-IncludeDeviceConfig`，**请勿公开分发含设备地址的构建**。
+`build.ps1` 会先运行单元测试，再通过 [G9N9N-Voice.spec](G9N9N-Voice.spec) 打包至 `dist\G9N9N-Voice\`（附带 `install.ps1`、`uninstall.ps1`、`G9N9N-Voice.ico` 与 `使用说明.txt`，并自动清理临时 `build\` 缓存）。默认不包含 `remote.local`；仅供个人自用可附加 `-IncludeDeviceConfig`，**请勿公开分发含设备地址的构建**。附加 `-Install` 会在打包完成后直接调用 [install.ps1](install.ps1) 覆盖更新本机安装目录、刷新开始菜单与自启项并重启程序。
 
 - 核心模块：[bridge.py](bridge.py)（ATVV 蓝牙 / 16 kHz 解码 / VB-CABLE / 托盘）· [vbcable.py](vbcable.py)（VB-CABLE 驱动硬件识别）· [remote.py](remote.py)（HID 按键）· [wetype.py](wetype.py)（微信输入法联动）· [tests](tests)
+- 构建与安装：[build.ps1](build.ps1) · [install.ps1](install.ps1) · [uninstall.ps1](uninstall.ps1) · [G9N9N-Voice.spec](G9N9N-Voice.spec)
 - 致谢：[ATVVoice](https://github.com/b0o/ATVVoice) · [vibe-mote](https://github.com/Tilkmilk/vibe-mote)
